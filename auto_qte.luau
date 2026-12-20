@@ -421,6 +421,8 @@ local function autoTriple(s, now)
 end
 
 -- ---- High jump -------------------------------------------------------------
+local ARCH_GUARD = { key = nil }
+
 local function autoHigh(s, now)
   local ph = s.phase
   if ph == "ready" then
@@ -445,8 +447,13 @@ local function autoHigh(s, now)
   if ph == "flight" then
     if not s.arch then
       local v1 = (s.clock - s.sinceGame) / HighJump.Flight
-      if HighJump.ArchAt * HighJump.FlightSlow / HighJump.Flight <= v1 then
-        fire("HighJump")
+      if HighJump.ArchAt <= v1 then
+        -- one press per attempt: guard against a frame where press() is rejected
+        local key = s.sinceGame
+        if ARCH_GUARD.key ~= key then
+          ARCH_GUARD.key = key
+          fire("HighJump")
+        end
       end
     end
   end
