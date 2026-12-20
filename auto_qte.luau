@@ -392,9 +392,14 @@ end
 -- ============================================================================
 
 -- ---- Long jump -------------------------------------------------------------
+local LJ_ZONE = { prevGap = nil, dGap = nil }
+
 local function autoJump(s, now)
   local ph = s.phase
   local vmax = s.tune and s.tune.vmax
+  if ph ~= "zone" then
+    LJ_ZONE.prevGap, LJ_ZONE.dGap = nil, nil
+  end
   if ph == "ready" then
     if isNum(s.since) and now - s.since > 0.35 then
       fire("JumpLeft")
@@ -415,11 +420,18 @@ local function autoJump(s, now)
     if not (s.root and isNum(s.standY) and isNum(s.v)) then return end
     local M = LongJump.M or 3.5
     local gap = (LongJump.LineZ - (s.root.Z + 0.4704301075268817 * s.standY)) / M
-    -- Last frame guaranteed to stay >= 0 (no foul on next RenderStepped tick).
+    if isNum(LJ_ZONE.prevGap) and gap < LJ_ZONE.prevGap then
+      local measured = LJ_ZONE.prevGap - gap
+      if measured > 0.002 and measured < 0.25 then
+        LJ_ZONE.dGap = isNum(LJ_ZONE.dGap) and (LJ_ZONE.dGap + (measured - LJ_ZONE.dGap) * 0.45) or measured
+      end
+    end
+    LJ_ZONE.prevGap = gap
     local scale = isNum(s.scale) and s.scale or (LongJump.SlowMo or 0.4)
-    local stepM = math.max(s.v, 0) * avgDt * scale
-    local threshold = math.clamp(stepM * 1.15 + 0.006, 0.015, 0.14)
+    local stepM = isNum(LJ_ZONE.dGap) and LJ_ZONE.dGap or (math.max(s.v, 0) * avgDt * scale)
+    local threshold = math.clamp(stepM * 1.04 + 0.003, 0.008, 0.14)
     if gap <= threshold then
+      LJ_ZONE.prevGap, LJ_ZONE.dGap = nil, nil
       fire("JumpPress")
     end
     return
@@ -436,9 +448,14 @@ local function autoJump(s, now)
 end
 
 -- ---- Triple jump -----------------------------------------------------------
+local TJ_ZONE = { prevGap = nil, dGap = nil }
+
 local function autoTriple(s, now)
   local ph = s.phase
   local vmax = s.tune and s.tune.vmax
+  if ph ~= "zone" then
+    TJ_ZONE.prevGap, TJ_ZONE.dGap = nil, nil
+  end
   if ph == "ready" then
     if isNum(s.since) and now - s.since > 0.35 then
       fire("TripleLeft")
@@ -456,10 +473,18 @@ local function autoTriple(s, now)
     if s.root and isNum(s.standY) and isNum(s.v) then
       local M = TripleJump.M or 3.5
       local gap = (TripleJump.LineZ - (s.root.Z + 0.4704301075268817 * s.standY)) / M
+      if isNum(TJ_ZONE.prevGap) and gap < TJ_ZONE.prevGap then
+        local measured = TJ_ZONE.prevGap - gap
+        if measured > 0.002 and measured < 0.25 then
+          TJ_ZONE.dGap = isNum(TJ_ZONE.dGap) and (TJ_ZONE.dGap + (measured - TJ_ZONE.dGap) * 0.45) or measured
+        end
+      end
+      TJ_ZONE.prevGap = gap
       local scale = isNum(s.scale) and s.scale or (TripleJump.SlowMo or 0.4)
-      local stepM = math.max(s.v, 0) * avgDt * scale
-      local threshold = math.clamp(stepM * 1.15 + 0.006, 0.015, 0.14)
+      local stepM = isNum(TJ_ZONE.dGap) and TJ_ZONE.dGap or (math.max(s.v, 0) * avgDt * scale)
+      local threshold = math.clamp(stepM * 1.04 + 0.003, 0.008, 0.14)
       if gap <= threshold then
+        TJ_ZONE.prevGap, TJ_ZONE.dGap = nil, nil
         fire("TriplePress")
       end
     end
