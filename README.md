@@ -53,7 +53,8 @@ Load it in the menu or during a practice session; the hook stays installed and c
 AutoQTE.Enable()
 AutoQTE.Disable()
 AutoQTE.Toggle()
-AutoQTE.Status()   -- { enabled, event, phase, fired, err, cached }
+AutoQTE.SetPrecisionWait(true) -- bounded sub-frame wait (<= 14 ms) for exact deadlines
+AutoQTE.Status()               -- { enabled, precisionWait, event, phase, fired, err, binds, avgDtMs, cached }
 ```
 
 ## Notes
